@@ -1,5 +1,12 @@
 # @isardsat/editorial-client
 
+## 6.32.0
+
+### Patch Changes
+
+- Updated dependencies [da9518f]
+  - @isardsat/editorial-common@6.32.0
+
 ## 6.31.1
 
 ### Patch Changes

@@ -1,5 +1,7 @@
 # @isardsat/create-editorial
 
+## 6.32.0
+
 ## 6.31.1
 
 ## 6.31.0
