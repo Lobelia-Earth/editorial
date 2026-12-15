@@ -1,5 +1,13 @@
 # @isardsat/editorial-server
 
+## 6.31.1
+
+### Patch Changes
+
+- a2547e9: Prevent path traversal in file uploads. The upload handler no longer trusts the multipart filename or target path: it strips directory components from the filename, rejects empty or dot names, and verifies both the target directory and each written file stay within the public files directory. This closes an authenticated path that could overwrite files the server imports and executes.
+  - @isardsat/editorial-admin@6.31.1
+  - @isardsat/editorial-common@6.31.1
+
 ## 6.31.0
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @isardsat/editorial-cli
 
+## 6.31.1
+
+### Patch Changes
+
+- Updated dependencies [a2547e9]
+  - @isardsat/editorial-server@6.31.1
+
 ## 6.31.0
 
 ### Patch Changes

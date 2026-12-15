@@ -1,5 +1,11 @@
 # @isardsat/editorial-client
 
+## 6.31.1
+
+### Patch Changes
+
+- @isardsat/editorial-common@6.31.1
+
 ## 6.31.0
 
 ### Patch Changes
