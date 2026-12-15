@@ -1,11 +1,17 @@
 import { Hono } from "hono";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { firebaseAuth, getTokenUser } from "./auth.js";
+import { firebaseAuth, getTokenUser, isAuthorizedEditor } from "./auth.js";
+
+const TEST_CONFIG = {
+  projectId: "test-project",
+  databaseURL: "https://test-project.firebaseio.com",
+  dbUsersPath: "users",
+};
 
 const createApp = () => {
   const handler = vi.fn(() => new Response("ok"));
   const app = new Hono();
-  app.get("/", firebaseAuth("test-project"), handler);
+  app.get("/", firebaseAuth(TEST_CONFIG), handler);
   return { app, handler };
 };
 
@@ -51,7 +57,66 @@ describe("firebaseAuth", () => {
     });
     expect(handler).not.toHaveBeenCalled();
     expect(consoleError).toHaveBeenCalled();
+    // The editor lookup must not run for an invalid token
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("isAuthorizedEditor", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  const config = {
+    databaseURL: "https://test-project.firebaseio.com/",
+    dbUsersPath: "users",
+  };
+
+  it("returns false without an email, and does not call the database", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+
+    expect(await isAuthorizedEditor(undefined, "token", config)).toBe(false);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("queries the user's entry with their token and allows a known editor", async () => {
+    const fetch = vi.fn(
+      async () => new Response(JSON.stringify({ role: "editor" })),
+    );
+    vi.stubGlobal("fetch", fetch);
+
+    const allowed = await isAuthorizedEditor(
+      "ada@example.com",
+      "id-token",
+      config,
+    );
+
+    expect(allowed).toBe(true);
+    // Trailing slash stripped, email key derived, token passed as ?auth
+    expect(fetch).toHaveBeenCalledWith(
+      "https://test-project.firebaseio.com/users/ada_example_com.json?auth=id-token",
+    );
+  });
+
+  it("denies a user with no entry (null)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("null")));
+
+    expect(await isAuthorizedEditor("stranger@example.com", "t", config)).toBe(
+      false,
+    );
+  });
+
+  it("fails closed when the database responds with an error", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("denied", { status: 401 })),
+    );
+
+    expect(await isAuthorizedEditor("ada@example.com", "t", config)).toBe(
+      false,
+    );
   });
 });
 

@@ -1,4 +1,5 @@
 import { firebaseDb, getFirebaseInstance } from "@/lib/auth";
+import { emailToKey } from "@isardsat/editorial-common";
 import type { PayloadAction } from "@reduxjs/toolkit";
 import { createSlice } from "@reduxjs/toolkit";
 import {
@@ -50,7 +51,9 @@ export const loginUser = createAppAsyncThunk(
       const adminConfigResult = await dispatch(
         editorialApi.endpoints.getConfig.initiate(undefined),
       ).unwrap();
-      const emailKey = userCredential.user.email?.replace(/[.@]/g, "_");
+      const emailKey = userCredential.user.email
+        ? emailToKey(userCredential.user.email)
+        : undefined;
       const editorRef = ref(
         firebaseDb,
         `${adminConfigResult.firebase?.dbUsersPath}/${emailKey}`,

@@ -408,7 +408,7 @@ export function createDataRoutes(
         },
       },
       tags: ["Data"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -478,7 +478,7 @@ export function createDataRoutes(
         423: lockedResponse,
       },
       tags: ["Data"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -590,7 +590,7 @@ export function createDataRoutes(
         423: lockedResponse,
       },
       tags: ["Data"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
