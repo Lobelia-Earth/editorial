@@ -54,7 +54,7 @@ export async function createFilesRoutes(config: EditorialConfig) {
         },
       },
       tags: ["Files"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     // TODO: Index large files from bucket.
@@ -197,7 +197,7 @@ export async function createFilesRoutes(config: EditorialConfig) {
         },
       },
       tags: ["Files"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -301,7 +301,7 @@ export async function createFilesRoutes(config: EditorialConfig) {
         },
       },
       tags: ["Files"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -431,7 +431,7 @@ export async function createFilesRoutes(config: EditorialConfig) {
         },
       },
       tags: ["Files"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {

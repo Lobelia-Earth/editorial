@@ -1,4 +1,5 @@
 import { auth, firebaseDb } from "@/lib/auth";
+import { emailToKey } from "@isardsat/editorial-common";
 import { useAppDispatch } from "@/lib/store/hooks";
 import { setLoading, setUser } from "@/lib/store/slices/authSlice";
 import { useGetConfigQuery } from "@/lib/store/slices/editorialApi";
@@ -13,7 +14,7 @@ export default function AuthListener() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user && adminConfig?.firebase) {
-        const emailKey = user.email?.replace(/[.@]/g, "_");
+        const emailKey = user.email ? emailToKey(user.email) : undefined;
         const editorRef = ref(
           firebaseDb,
           `${adminConfig.firebase.dbUsersPath}/${emailKey}`,

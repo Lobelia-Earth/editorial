@@ -42,7 +42,7 @@ export function createActionRoutes(
         },
       },
       tags: ["Actions"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     // TODO: Don't async, let the promises run in the background.
@@ -101,7 +101,7 @@ export function createActionRoutes(
         },
       },
       tags: ["Actions"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -133,7 +133,7 @@ export function createActionRoutes(
         },
       },
       tags: ["Actions"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {

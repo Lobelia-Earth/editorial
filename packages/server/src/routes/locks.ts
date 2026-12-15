@@ -69,7 +69,7 @@ export function createLockRoutes(
         },
       },
       tags: ["Locks"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     (c) => {
@@ -111,7 +111,7 @@ export function createLockRoutes(
         423: lockedResponse,
       },
       tags: ["Locks"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     async (c) => {
@@ -155,7 +155,7 @@ export function createLockRoutes(
         },
       },
       tags: ["Locks"],
-      middleware: [firebaseAuth(config.firebase?.projectId || "")],
+      middleware: [firebaseAuth(config.firebase)],
       security: [{ bearerAuth: [] }],
     }),
     (c) => {
