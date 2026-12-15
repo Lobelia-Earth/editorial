@@ -9,7 +9,15 @@ import {
 } from "@isardsat/editorial-common";
 import { readdirSync, statSync } from "node:fs";
 import { access, constants, mkdir, rename, writeFile } from "node:fs/promises";
-import { basename, dirname, join, normalize, relative } from "node:path";
+import {
+  basename,
+  dirname,
+  join,
+  normalize,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
 import { firebaseAuth } from "../lib/middleware/auth.js";
 
 export async function createFilesRoutes(config: EditorialConfig) {
@@ -309,10 +317,16 @@ export async function createFilesRoutes(config: EditorialConfig) {
         const fileArray = Array.isArray(files) ? files : [files];
         const uploadedFiles: string[] = [];
 
-        const targetDir = join(publicDirPath, targetPath);
-        const normalizedTargetDir = normalize(targetDir);
+        // Resolve the upload root once, so we can check that everything we
+        // write stays inside it.
+        const publicRoot = resolve(publicDirPath);
+        const normalizedTargetDir = resolve(publicRoot, targetPath);
 
-        if (!normalizedTargetDir.startsWith(publicDirPath)) {
+        // The target directory must be the root itself or a descendant of it.
+        if (
+          normalizedTargetDir !== publicRoot &&
+          !normalizedTargetDir.startsWith(publicRoot + sep)
+        ) {
           return c.json({ error: "Invalid target path" }, 400);
         }
 
@@ -320,14 +334,25 @@ export async function createFilesRoutes(config: EditorialConfig) {
 
         for (const file of fileArray) {
           if (file instanceof File) {
+            // The browser-supplied filename is untrusted: strip any directory
+            // components so it can't traverse out of the target directory.
+            const fileName = basename(file.name);
+            if (!fileName || fileName === "." || fileName === "..") {
+              return c.json({ error: "Invalid file name" }, 400);
+            }
+
             if (file.size >= LARGE_FILE_SIZE) {
               await largeFilesHandler.upload(file, { path: targetPath });
-              uploadedFiles.push(file.name);
+              uploadedFiles.push(fileName);
               continue;
             }
 
-            const fileName = file.name;
-            const filePath = join(normalizedTargetDir, fileName);
+            const filePath = resolve(normalizedTargetDir, fileName);
+            // Defence in depth: never write outside the target directory.
+            if (!filePath.startsWith(normalizedTargetDir + sep)) {
+              return c.json({ error: "Invalid file name" }, 400);
+            }
+
             const buffer = await file.arrayBuffer();
 
             await writeFile(filePath, new Uint8Array(buffer));
