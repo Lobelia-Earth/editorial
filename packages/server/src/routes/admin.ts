@@ -53,6 +53,19 @@ export function createAdminRoutes(config: EditorialConfig) {
     },
   );
 
+  // Real files in the admin build (favicon.ico, etc.). Falls through to the
+  // SPA fallback below when no file matches.
+  app.use(
+    "/admin/*",
+    serveStatic({
+      root: relativeAdminPath,
+      rewriteRequestPath(path) {
+        return path.replace(/^\/admin/, "");
+      },
+    }),
+  );
+
+  // SPA fallback: every other /admin/* route serves index.html.
   app.use(
     "/admin/*",
     serveStatic({
