@@ -1,5 +1,13 @@
 # @isardsat/editorial-server
 
+## 6.32.1
+
+### Patch Changes
+
+- d3830f0: Fix the admin favicon. The server now serves real files from the admin build (such as `favicon.ico`) before falling back to the admin page, instead of returning the page for every `/admin/*` request.
+  - @isardsat/editorial-admin@6.32.1
+  - @isardsat/editorial-common@6.32.1
+
 ## 6.32.0
 
 ### Minor Changes

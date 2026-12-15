@@ -1,5 +1,7 @@
 # @isardsat/editorial-common
 
+## 6.32.1
+
 ## 6.32.0
 
 ### Minor Changes
