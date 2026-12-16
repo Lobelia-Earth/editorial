@@ -6,9 +6,11 @@ import { Link } from "react-router";
 const ReferenceLink = ({
   to,
   children,
+  showIcon = true,
 }: {
   to: string;
   children: ReactNode;
+  showIcon?: boolean;
 }) => (
   // New tab, so unsaved changes in the current form are kept
   <Link
@@ -18,7 +20,7 @@ const ReferenceLink = ({
     className="inline-flex items-center gap-0.5 font-medium text-foreground underline underline-offset-2 hover:text-primary"
   >
     {children}
-    <ExternalLink size={12} />
+    {showIcon && <ExternalLink size={12} />}
   </Link>
 );
 
@@ -33,7 +35,7 @@ export default function ReferenceSource({
 }) {
   if (!reference.isDefined) {
     return (
-      <p className="text-sm text-destructive">
+      <p className="text-xs text-destructive">
         Options should come from "{reference.type}", which is not defined in the
         schema.
       </p>
@@ -41,14 +43,14 @@ export default function ReferenceSource({
   }
 
   const collectionLink = (
-    <ReferenceLink to={reference.collectionPath}>
+    <ReferenceLink to={reference.collectionPath} showIcon={false}>
       {reference.displayName}
     </ReferenceLink>
   );
 
   if (reference.itemCount === 0 && !reference.isSingleton) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-xs text-muted-foreground">
         No items in {collectionLink} yet.{" "}
         <ReferenceLink to={reference.newItemPath}>Create one</ReferenceLink>
       </p>
@@ -56,7 +58,7 @@ export default function ReferenceSource({
   }
 
   return (
-    <p className="text-sm text-muted-foreground">
+    <p className="text-xs text-muted-foreground">
       Options from {collectionLink}
     </p>
   );
