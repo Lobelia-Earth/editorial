@@ -1,3 +1,13 @@
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import {
   Table,
@@ -14,6 +24,8 @@ import {
   useGetSchemaTypeQuery,
 } from "@/lib/store/slices/editorialApi";
 import { isLockedError } from "@/hooks/use-item-lock";
+import { useReferenceUsages } from "@/hooks/use-reference";
+import { ReferenceUsageList } from "./referenceUsages";
 import { cn, formatTime } from "@/lib/utils";
 import type { EditorialDataItem } from "@isardsat/editorial-common";
 import type { SortingFn } from "@tanstack/react-table";
@@ -133,6 +145,10 @@ export default function SchemaTable({ itemType }: SchemaTableProps) {
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const startDelete = (id: string) => setDeleteTarget(id);
   const cancelDelete = () => setDeleteTarget(null);
+  // Items used elsewhere are confirmed in a dialog that lists where, since
+  // deleting them also removes them from there
+  const deleteUsages = useReferenceUsages(itemType, deleteTarget);
+  const isDeleteDialogOpen = !!deleteTarget && !!deleteUsages?.length;
 
   const confirmDelete = async (id: string) => {
     try {
@@ -154,7 +170,8 @@ export default function SchemaTable({ itemType }: SchemaTableProps) {
       id: "actions",
       header: () => <span className="flex justify-end ml-auto"></span>,
       cell(props) {
-        const isDeletingHere = deleteTarget === props.row.original.id;
+        const isDeletingHere =
+          deleteTarget === props.row.original.id && !isDeleteDialogOpen;
 
         return (
           <div className="flex gap-2 justify-end">
@@ -204,7 +221,13 @@ export default function SchemaTable({ itemType }: SchemaTableProps) {
       },
       enableSorting: false,
     });
-  }, [deleteTarget, deleteState.isLoading, itemType, triggerDelete]);
+  }, [
+    deleteTarget,
+    deleteState.isLoading,
+    itemType,
+    triggerDelete,
+    isDeleteDialogOpen,
+  ]);
 
   const columns = useMemo(() => {
     if (!schema) return baseColumns;
@@ -501,6 +524,39 @@ export default function SchemaTable({ itemType }: SchemaTableProps) {
           ))}
         </TableBody>
       </Table>
+
+      <AlertDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={(open) => !open && cancelDelete()}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete "{deleteTarget}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              It is used in {deleteUsages?.length}{" "}
+              {deleteUsages?.length === 1 ? "place" : "places"}. Deleting it
+              will also remove it from there:
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <ReferenceUsageList usages={deleteUsages ?? []} />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleteState.isLoading}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-white hover:bg-destructive/90"
+              disabled={deleteState.isLoading}
+              onClick={(event) => {
+                // Keep the dialog open until the item is deleted
+                event.preventDefault();
+                if (deleteTarget) confirmDelete(deleteTarget);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

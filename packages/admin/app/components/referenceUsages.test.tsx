@@ -1,4 +1,5 @@
 import ItemForm from "@/components/itemForm";
+import SchemaTable from "@/components/schemaTable";
 import { createStore } from "@/lib/store/createStore";
 import { editorialApi } from "@/lib/store/slices/editorialApi";
 import {
@@ -6,7 +7,7 @@ import {
   type EditorialData,
   type EditorialDataItem,
 } from "@isardsat/editorial-common";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { Provider } from "react-redux";
@@ -164,5 +165,67 @@ describe("used in", () => {
     await screen.findByRole("button", { name: "Save" });
 
     expect(screen.queryByRole("region", { name: "Used in" })).toBeNull();
+  });
+});
+
+describe("deleting a used item", () => {
+  const renderTable = async () => {
+    const api = stubApi(data.jobOffers.dev, (request) => {
+      const { pathname } = new URL(request.url);
+      if (request.method === "DELETE") return Response.json(true);
+      if (pathname.endsWith("/data")) return Response.json(data);
+    });
+    const user = await renderAt(
+      "/admin/dashboard/jobOffers",
+      <SchemaTable itemType="jobOffers" />,
+    );
+    return { api, user };
+  };
+
+  const startDelete = async (
+    user: ReturnType<typeof userEvent.setup>,
+    id: string,
+  ) => {
+    const row = (await screen.findByText(id)).closest("a")!;
+    await user.click(within(row).getByRole("button", { name: "Delete entry" }));
+  };
+
+  it("warns where it is used before deleting it", async () => {
+    const { api, user } = await renderTable();
+    await startDelete(user, "dev");
+
+    const dialog = await screen.findByRole("alertdialog");
+    expect(within(dialog).getByText(/used in 2 places/)).toBeTruthy();
+    expect(
+      within(dialog)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["About › Open offers", "Page › careers › Content › Offer"]);
+
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(
+      api.writes().map((request) => [request.method, request.url]),
+    ).toEqual([["DELETE", expect.stringContaining("/data/jobOffers/dev")]]);
+  });
+
+  it("can be cancelled", async () => {
+    const { api, user } = await renderTable();
+    await startDelete(user, "dev");
+
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(api.writes()).toEqual([]);
+  });
+
+  it("keeps the inline confirmation for unused items", async () => {
+    const { user } = await renderTable();
+    await startDelete(user, "design");
+
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.getByRole("button", { name: "Confirm delete" })).toBeTruthy();
   });
 });
