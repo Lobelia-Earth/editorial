@@ -58,6 +58,11 @@ async function renderItemForm({ isNew = false } = {}) {
       page: { home },
     }),
   );
+  await store.dispatch(
+    editorialApi.util.upsertQueryData("getSchema", undefined, {
+      page: pageSchema,
+    }),
+  );
 
   const router = createMemoryRouter(
     [

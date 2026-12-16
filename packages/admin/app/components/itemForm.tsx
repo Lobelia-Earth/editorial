@@ -23,6 +23,7 @@ import {
 import { Input } from "@/components/ui/input";
 import UnsavedChangesGuard from "@/components/unsavedChangesGuard";
 import { isLockedError, useItemLock } from "@/hooks/use-item-lock";
+import { useReferenceUsages } from "@/hooks/use-reference";
 import { useAppSelector } from "@/lib/store/hooks";
 import {
   useCreateObjectMutation,
@@ -52,6 +53,7 @@ import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 import { z } from "zod";
 import ItemLockBanner from "./itemLockBanner";
+import ReferenceUsages from "./referenceUsages";
 import SchemaFormField from "./schemaFormField";
 
 export interface SinglesPageProps {
@@ -84,6 +86,7 @@ export default function ItemForm({
   const currentUserId = useAppSelector((state) => state.auth.user?.uid);
 
   const { data: allData } = useGetDataQuery();
+  const usages = useReferenceUsages(itemType, isNew ? null : data?.id);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [confirmMode, setConfirmMode] = useState<"single" | "all" | null>(null);
@@ -417,6 +420,7 @@ export default function ItemForm({
           </div>
         )}
       </div>
+      <ReferenceUsages usages={usages} className="mb-4" />
       <ItemLockBanner
         lockedBy={itemLock.lockedBy}
         isOutdated={itemLock.state.status === "outdated"}

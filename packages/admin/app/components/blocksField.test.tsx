@@ -102,6 +102,11 @@ async function renderItemForm(data: EditorialDataItem) {
   await store.dispatch(
     editorialApi.util.upsertQueryData("getFiles", undefined, []),
   );
+  await store.dispatch(
+    editorialApi.util.upsertQueryData("getSchema", undefined, {
+      page: pageSchema,
+    }),
+  );
 
   const router = createMemoryRouter(
     [
