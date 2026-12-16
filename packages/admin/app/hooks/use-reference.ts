@@ -101,3 +101,11 @@ export function useReferenceUsages(
 ) {
   return useUsages(type, id ?? null, !id);
 }
+
+/**
+ * Places where any item of the collection `type` is used. Null if no field of
+ * the schema can reference the type, or while loading.
+ */
+export function useCollectionReferenceUsages(type: string) {
+  return useUsages(type, null, false);
+}

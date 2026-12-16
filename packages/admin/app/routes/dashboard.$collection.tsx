@@ -1,4 +1,6 @@
+import ReferenceUsages from "@/components/referenceUsages";
 import { Button } from "@/components/ui/button";
+import { useCollectionReferenceUsages } from "@/hooks/use-reference";
 import { useGetSchemaTypeQuery } from "@/lib/store/slices/editorialApi";
 import { Plus } from "lucide-react";
 import { Link } from "react-router";
@@ -10,6 +12,7 @@ export default function CollectionsList({ params }: Route.ComponentProps) {
 
   const { data: schema, isFetching: isSchemaFetching } =
     useGetSchemaTypeQuery(collectionId);
+  const usages = useCollectionReferenceUsages(collectionId);
 
   if (isSchemaFetching || !schema) return null;
 
@@ -32,6 +35,8 @@ export default function CollectionsList({ params }: Route.ComponentProps) {
               </Link>
             </Button>
           </div>
+
+          <ReferenceUsages usages={usages} />
 
           <SchemaTable key={collectionId} itemType={collectionId} />
         </div>

@@ -1,5 +1,6 @@
 import ItemForm from "@/components/itemForm";
 import SchemaTable from "@/components/schemaTable";
+import CollectionsList from "@/routes/dashboard.$collection";
 import { createStore } from "@/lib/store/createStore";
 import { editorialApi } from "@/lib/store/slices/editorialApi";
 import {
@@ -9,7 +10,7 @@ import {
 } from "@isardsat/editorial-common";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { Provider } from "react-redux";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -165,6 +166,38 @@ describe("used in", () => {
     await screen.findByRole("button", { name: "Save" });
 
     expect(screen.queryByRole("region", { name: "Used in" })).toBeNull();
+  });
+});
+
+describe("used in, on the collection page", () => {
+  it("lists the places where any item of the collection is used", async () => {
+    stubApi(data.jobOffers.dev);
+    const props = {
+      params: { collectionId: "jobOffers" },
+    } as unknown as ComponentProps<typeof CollectionsList>;
+    await renderAt(
+      "/admin/dashboard/jobOffers",
+      <CollectionsList {...props} />,
+    );
+
+    const usedIn = await screen.findByRole("region", { name: "Used in" });
+    expect(
+      within(usedIn)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["About › Open offers", "Page › careers › Content › Offer"]);
+
+    // Placed between the title and the table
+    const heading = screen.getByRole("heading", { name: "Job offers" });
+    // The table is made of divs, so it has no table role
+    const table = document.querySelector('[data-slot="table"]')!;
+    expect(
+      heading.compareDocumentPosition(usedIn) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      usedIn.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });
 
