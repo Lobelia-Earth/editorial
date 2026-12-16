@@ -3,7 +3,13 @@ import {
   useGetSchemaQuery,
 } from "@/lib/store/slices/editorialApi";
 import type { SchemaField } from "@/lib/fieldUtils";
-import { getChoicesReference } from "@isardsat/editorial-common";
+import {
+  findReferences,
+  getChoicesReference,
+  getReferenceFields,
+  type EditorialReferenceUsage,
+} from "@isardsat/editorial-common";
+import { useMemo } from "react";
 
 const DASHBOARD_PATH = "/admin/dashboard";
 
@@ -39,3 +45,59 @@ export function useReference(field: SchemaField) {
 }
 
 export type Reference = NonNullable<ReturnType<typeof useReference>>;
+
+export interface ReferenceUsage extends EditorialReferenceUsage {
+  /** Where it is used, e.g. "Page › home › Content › Offer" */
+  label: string;
+  /** Path of the item that uses it, scrolled to the field */
+  path: string;
+}
+
+/**
+ * Places where the item `id` of `type` is used by reference fields, or any of
+ * its items if `id` is null. Null if no field of the schema can reference the
+ * type, or while loading.
+ */
+function useUsages(
+  type: string,
+  id: string | null,
+  skip: boolean,
+): ReferenceUsage[] | null {
+  const { data: schema } = useGetSchemaQuery();
+  const { data: allData } = useGetDataQuery();
+
+  return useMemo(() => {
+    if (skip || !schema || !allData) return null;
+    if (getReferenceFields(schema, type).length === 0) return null;
+
+    return findReferences(schema, allData, type, id ?? undefined).map(
+      (usage) => {
+        const itemSchema = schema[usage.type];
+        const label = [
+          itemSchema.displayName,
+          // A singleton is known by its name alone
+          ...(itemSchema.singleton ? [] : [usage.id]),
+          usage.field.displayName,
+          ...(usage.block ? [usage.block.displayName] : []),
+        ].join(" › ");
+
+        return {
+          ...usage,
+          label,
+          path: `${DASHBOARD_PATH}/${usage.type}/${usage.id}#${usage.fieldKey}`,
+        };
+      },
+    );
+  }, [schema, allData, type, id, skip]);
+}
+
+/**
+ * Places where the item `id` of `type` is used. Null if no field of the
+ * schema can reference the type, while loading, or without an id.
+ */
+export function useReferenceUsages(
+  type: string,
+  id: string | null | undefined,
+) {
+  return useUsages(type, id ?? null, !id);
+}
