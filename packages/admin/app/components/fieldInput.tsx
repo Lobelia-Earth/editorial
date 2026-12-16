@@ -22,11 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import type { Reference } from "@/hooks/use-reference";
 import type { FieldInputFormValues, SchemaField } from "@/lib/fieldUtils";
 import { cn } from "@/lib/utils";
-import { ChevronsUpDown, X } from "lucide-react";
+import { ChevronsUpDown, ExternalLink, X } from "lucide-react";
 import React, { useState } from "react";
 import { useFormContext, type ControllerRenderProps } from "react-hook-form";
+import { Link } from "react-router";
 import MultiselectStringInput from "./MultiselectStringInput";
 import SortableChips from "./SortableChips";
 
@@ -123,6 +125,8 @@ export interface FieldInputProps {
   schemaField: SchemaField;
   field: ControllerRenderProps<FieldInputFormValues, string>;
   resolvedChoices: string[];
+  /** Collection the choices come from, if they reference one */
+  reference?: Reference | null;
 }
 
 /**
@@ -134,6 +138,7 @@ export default function FieldInput({
   schemaField,
   field,
   resolvedChoices,
+  reference,
 }: FieldInputProps) {
   const form = useFormContext<FieldInputFormValues>();
 
@@ -156,6 +161,10 @@ export default function FieldInput({
     inputText,
   );
   const hasMinMax = hasSelectionMinMax(schemaField);
+  const selectedItemPath =
+    typeof field.value === "string" && field.value
+      ? reference?.getItemPath(field.value)
+      : undefined;
 
   return (
     <FormControl>
@@ -335,6 +344,27 @@ export default function FieldInput({
             />
           )}
 
+          {selectedItemPath && (
+            <Button
+              asChild
+              type="button"
+              variant="outline"
+              size="icon"
+              className="shrink-0"
+            >
+              {/* New tab, so unsaved changes in the current form are kept */}
+              <Link
+                to={selectedItemPath}
+                target="_blank"
+                rel="noreferrer"
+                title={`Open ${field.value}`}
+              >
+                <ExternalLink size={16} />
+                <span className="sr-only">Open {field.value as string}</span>
+              </Link>
+            </Button>
+          )}
+
           {schemaField.optional && field.value && (
             <Button
               type="button"
@@ -354,6 +384,7 @@ export default function FieldInput({
             values={selectedValues}
             onChange={(newValues) => field.onChange(newValues)}
             placeholder={schemaField.placeholder ?? "Add items..."}
+            getHref={reference?.getItemPath}
           />
           {(!schemaField.maxSelectedChoices ||
             selectedCount < schemaField.maxSelectedChoices) && (

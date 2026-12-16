@@ -5,11 +5,13 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
+import { useReference } from "@/hooks/use-reference";
 import type { FieldInputFormValues, SchemaField } from "@/lib/fieldUtils";
 import type { ReactNode } from "react";
 import { useFormContext } from "react-hook-form";
 import BlocksField from "./blocksField";
 import FieldInput from "./fieldInput";
+import ReferenceSource from "./referenceSource";
 
 export interface SchemaFormFieldProps {
   /** Form path of the field, also used as the element id */
@@ -33,6 +35,7 @@ export default function SchemaFormField({
   labelExtra,
 }: SchemaFormFieldProps) {
   const form = useFormContext<FieldInputFormValues>();
+  const reference = useReference(schemaField);
 
   if (schemaField.type === "blocks") {
     return (
@@ -61,11 +64,13 @@ export default function SchemaFormField({
             )}
             {labelExtra}
           </FormLabel>
+          {reference && <ReferenceSource reference={reference} />}
           <FieldInput
             name={name}
             schemaField={schemaField}
             field={field}
             resolvedChoices={resolvedChoices}
+            reference={reference}
           />
           {schemaField.displayExtra && (
             <FormDescription>{schemaField.displayExtra}</FormDescription>
