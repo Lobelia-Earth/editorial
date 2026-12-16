@@ -47,8 +47,11 @@ export function useReference(field: SchemaField) {
 export type Reference = NonNullable<ReturnType<typeof useReference>>;
 
 export interface ReferenceUsage extends EditorialReferenceUsage {
-  /** Where it is used, e.g. "Page › home › Content › Offer" */
-  label: string;
+  /** Display name of the type of the item that uses it */
+  typeDisplayName: string;
+  isSingleton: boolean;
+  /** Field that uses it, e.g. "Content › Offer" for a field in a block */
+  fieldLabel: string;
   /** Path of the item that uses it, scrolled to the field */
   path: string;
 }
@@ -73,17 +76,15 @@ function useUsages(
     return findReferences(schema, allData, type, id ?? undefined).map(
       (usage) => {
         const itemSchema = schema[usage.type];
-        const label = [
-          itemSchema.displayName,
-          // A singleton is known by its name alone
-          ...(itemSchema.singleton ? [] : [usage.id]),
-          usage.field.displayName,
-          ...(usage.block ? [usage.block.displayName] : []),
-        ].join(" › ");
 
         return {
           ...usage,
-          label,
+          typeDisplayName: itemSchema.displayName,
+          isSingleton: !!itemSchema.singleton,
+          fieldLabel: [
+            usage.field.displayName,
+            ...(usage.block ? [usage.block.displayName] : []),
+          ].join(" › "),
           path: `${DASHBOARD_PATH}/${usage.type}/${usage.id}#${usage.fieldKey}`,
         };
       },

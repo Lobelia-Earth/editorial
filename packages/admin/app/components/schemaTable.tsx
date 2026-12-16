@@ -25,7 +25,11 @@ import {
 } from "@/lib/store/slices/editorialApi";
 import { isLockedError } from "@/hooks/use-item-lock";
 import { useReferenceUsages } from "@/hooks/use-reference";
-import { ReferenceUsageList } from "./referenceUsages";
+import {
+  countUsingItems,
+  formatPlaces,
+  ReferenceUsageList,
+} from "./referenceUsages";
 import { cn, formatTime } from "@/lib/utils";
 import type { EditorialDataItem } from "@isardsat/editorial-common";
 import type { SortingFn } from "@tanstack/react-table";
@@ -533,9 +537,7 @@ export default function SchemaTable({ itemType }: SchemaTableProps) {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete "{deleteTarget}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              It is used in {deleteUsages?.length}{" "}
-              {deleteUsages?.length === 1 ? "place" : "places"}. Deleting it
-              will also remove it from there:
+              {`It is used in ${formatPlaces(countUsingItems(deleteUsages ?? []))}. Deleting it will also remove it from there:`}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ReferenceUsageList usages={deleteUsages ?? []} />
