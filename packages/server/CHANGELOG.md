@@ -1,5 +1,13 @@
 # @isardsat/editorial-server
 
+## 6.33.1
+
+### Patch Changes
+
+- Updated dependencies [0b8058b]
+  - @isardsat/editorial-admin@6.33.1
+  - @isardsat/editorial-common@6.33.1
+
 ## 6.33.0
 
 ### Patch Changes
