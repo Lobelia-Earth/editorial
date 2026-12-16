@@ -35,9 +35,6 @@ export function useReference(field: SchemaField) {
       ? `${DASHBOARD_PATH}/${referencedType}/default`
       : `${DASHBOARD_PATH}/${referencedType}`,
     newItemPath: `${DASHBOARD_PATH}/${referencedType}/new`,
-    /** Path of a referenced item, or undefined if it doesn't exist */
-    getItemPath: (id: string) =>
-      items?.[id] ? `${DASHBOARD_PATH}/${referencedType}/${id}` : undefined,
   };
 }
 

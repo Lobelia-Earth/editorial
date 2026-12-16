@@ -124,20 +124,6 @@ describe("referenced fields", () => {
     ).toHaveProperty("pathname", "/admin/dashboard/jobOffers/new");
   });
 
-  it("links to the selected items that exist", async () => {
-    await renderAbout(
-      item("default", { featuredOffer: "dev", openOffers: ["dev", "gone"] }),
-      { dev: item("dev"), design: item("design") },
-    );
-
-    const openDev = screen.getAllByRole("link", { name: "Open dev" });
-    expect(openDev).toHaveLength(2);
-    for (const link of openDev) {
-      expect(link.getAttribute("href")).toBe("/admin/dashboard/jobOffers/dev");
-    }
-    expect(screen.queryByRole("link", { name: "Open gone" })).toBeNull();
-  });
-
   it("warns when the referenced collection is not in the schema", async () => {
     await renderAbout(item("default"), {});
 

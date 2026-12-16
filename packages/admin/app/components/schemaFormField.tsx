@@ -70,7 +70,6 @@ export default function SchemaFormField({
             schemaField={schemaField}
             field={field}
             resolvedChoices={resolvedChoices}
-            reference={reference}
           />
           {schemaField.displayExtra && (
             <FormDescription>{schemaField.displayExtra}</FormDescription>

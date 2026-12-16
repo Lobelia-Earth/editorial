@@ -17,21 +17,17 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ExternalLink, GripVertical, X } from "lucide-react";
+import { GripVertical, X } from "lucide-react";
 import { type ReactNode, type SyntheticEvent } from "react";
-import { Link } from "react-router";
 
 type SortableChipsProps = {
   values: string[];
   onChange: (values: string[]) => void;
   placeholder?: ReactNode;
-  /** Link of a chip's value, e.g. to the referenced item, if it has one */
-  getHref?: (value: string) => string | undefined;
 };
 
 type SortableChipProps = {
   value: string;
-  href?: string;
   onRemove: () => void;
 };
 
@@ -42,7 +38,7 @@ const stopDragActivation = {
   onKeyDown: (event: SyntheticEvent) => event.stopPropagation(),
 };
 
-const SortableChip = ({ value, href, onRemove }: SortableChipProps) => {
+const SortableChip = ({ value, onRemove }: SortableChipProps) => {
   const {
     attributes,
     listeners,
@@ -71,20 +67,6 @@ const SortableChip = ({ value, href, onRemove }: SortableChipProps) => {
     >
       <GripVertical size={14} className="text-muted-foreground" />
       {value}
-      {href && (
-        // New tab, so unsaved changes in the current form are kept
-        <Link
-          to={href}
-          target="_blank"
-          rel="noreferrer"
-          {...stopDragActivation}
-          className="hover:bg-gray-200 rounded-sm p-0.5"
-          title={`Open ${value}`}
-        >
-          <ExternalLink size={14} />
-          <span className="sr-only">Open {value}</span>
-        </Link>
-      )}
       <button
         type="button"
         onClick={onRemove}
@@ -102,7 +84,6 @@ const SortableChips = ({
   values,
   onChange,
   placeholder,
-  getHref,
 }: SortableChipsProps) => {
   const sensors = useSensors(
     // Small distance so clicks on the chip don't start a drag
@@ -152,7 +133,6 @@ const SortableChips = ({
               <SortableChip
                 key={selectedValue}
                 value={selectedValue}
-                href={getHref?.(selectedValue)}
                 onRemove={() =>
                   onChange(values.filter((v) => v !== selectedValue))
                 }
