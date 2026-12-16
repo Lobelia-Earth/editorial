@@ -1,5 +1,7 @@
 import ItemForm from "@/components/itemForm";
+import ReferenceUsages from "@/components/referenceUsages";
 import SchemaTable from "@/components/schemaTable";
+import type { ReferenceUsage } from "@/hooks/use-reference";
 import CollectionsList from "@/routes/dashboard.$collection";
 import { createStore } from "@/lib/store/createStore";
 import { editorialApi } from "@/lib/store/slices/editorialApi";
@@ -12,7 +14,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
 import { Provider } from "react-redux";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "../../test/apiMock";
 
@@ -31,6 +33,24 @@ const schema = EditorialSchemaSchema.parse({
       openOffers: {
         type: "multiselect",
         displayName: "Open offers",
+        choicesFixed: ["$jobOffers"],
+        optional: true,
+      },
+      featuredOffer: {
+        type: "select",
+        displayName: "Featured offer",
+        choicesFixed: ["$jobOffers"],
+        optional: true,
+      },
+    },
+  },
+  contact: {
+    displayName: "Contact",
+    singleton: true,
+    fields: {
+      offer: {
+        type: "select",
+        displayName: "Offer",
         choicesFixed: ["$jobOffers"],
         optional: true,
       },
@@ -74,9 +94,15 @@ const data: EditorialData = {
     dev: item("dev", { title: "Developer" }),
     design: item("design", { title: "Designer" }),
   },
-  about: { default: item("default", { openOffers: ["dev"] }) },
+  about: {
+    default: item("default", { openOffers: ["dev"], featuredOffer: "dev" }),
+  },
+  contact: { default: item("default", { offer: "dev" }) },
   page: {
     careers: item("careers", {
+      content: [{ _block: "offer", offer: "dev" }],
+    }),
+    home: item("home", {
       content: [{ _block: "offer", offer: "dev" }],
     }),
   },
@@ -115,6 +141,17 @@ async function renderAt(path: string, element: ReactNode) {
   return userEvent.setup();
 }
 
+/** Text of each line of the list */
+const usageLines = (container: HTMLElement) =>
+  within(container)
+    .getAllByRole("listitem")
+    .map((line) => line.textContent);
+
+const expectedLines = [
+  "About (Open offers, Featured offer) · Contact",
+  "Page: careers · home",
+];
+
 const renderJobOffer = async (id: string) => {
   stubApi(data.jobOffers[id]);
   await renderAt(
@@ -133,17 +170,30 @@ describe("used in", () => {
     await renderJobOffer("dev");
 
     const usedIn = screen.getByRole("region", { name: "Used in" });
-    expect(within(usedIn).getByText("Used in 2 places:")).toBeTruthy();
+    // Counted once per item, however many of its fields use it
+    expect(within(usedIn).getByText("Used in 4 places:")).toBeTruthy();
+    // Short lists can't be collapsed
+    expect(within(usedIn).queryByRole("button")).toBeNull();
+
+    // Grouped by collection, with the fields only when there are several
+    expect(usageLines(usedIn)).toEqual(expectedLines);
 
     const links = within(usedIn).getAllByRole("link");
     expect(
-      links.map((link) => [link.textContent, link.getAttribute("href")]),
+      links.map((link) => [
+        link.textContent,
+        link.getAttribute("href"),
+        link.getAttribute("title"),
+      ]),
     ).toEqual([
-      ["About › Open offers", "/admin/dashboard/about/default#openOffers"],
       [
-        "Page › careers › Content › Offer",
-        "/admin/dashboard/page/careers#content",
+        "About (Open offers, Featured offer)",
+        "/admin/dashboard/about/default#openOffers",
+        "Open offers, Featured offer",
       ],
+      ["Contact", "/admin/dashboard/contact/default#offer", "Offer"],
+      ["careers", "/admin/dashboard/page/careers#content", "Content › Offer"],
+      ["home", "/admin/dashboard/page/home#content", "Content › Offer"],
     ]);
   });
 
@@ -169,6 +219,40 @@ describe("used in", () => {
   });
 });
 
+describe("used in, when used in many places", () => {
+  const usage = (type: string, id: string) =>
+    ({
+      type,
+      id,
+      typeDisplayName: type,
+      isSingleton: false,
+      fieldKey: "impacts",
+      fieldLabel: "Impacts",
+      path: `/admin/dashboard/${type}/${id}#impacts`,
+    }) as ReferenceUsage;
+
+  it("can be collapsed when it has more than 3 rows", async () => {
+    const usages = ["sector", "page", "post", "team"].map((type) =>
+      usage(type, "a"),
+    );
+    render(
+      <MemoryRouter>
+        <ReferenceUsages usages={usages} />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    // Starts open
+    const toggle = screen.getByRole("button", { name: "Used in 4 places" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+});
+
 describe("used in, on the collection page", () => {
   it("lists the places where any item of the collection is used", async () => {
     stubApi(data.jobOffers.dev);
@@ -181,11 +265,7 @@ describe("used in, on the collection page", () => {
     );
 
     const usedIn = await screen.findByRole("region", { name: "Used in" });
-    expect(
-      within(usedIn)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["About › Open offers", "Page › careers › Content › Offer"]);
+    expect(usageLines(usedIn)).toEqual(expectedLines);
 
     // Placed between the title and the table
     const heading = screen.getByRole("heading", { name: "Job offers" });
@@ -228,12 +308,8 @@ describe("deleting a used item", () => {
     await startDelete(user, "dev");
 
     const dialog = await screen.findByRole("alertdialog");
-    expect(within(dialog).getByText(/used in 2 places/)).toBeTruthy();
-    expect(
-      within(dialog)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["About › Open offers", "Page › careers › Content › Offer"]);
+    expect(within(dialog).getByText(/used in 4 places/)).toBeTruthy();
+    expect(usageLines(dialog)).toEqual(expectedLines);
 
     await user.click(within(dialog).getByRole("button", { name: "Delete" }));
 
