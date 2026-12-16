@@ -1,5 +1,11 @@
 # @isardsat/editorial-common
 
+## 6.33.0
+
+### Minor Changes
+
+- 2a8d10f: Add `getReferenceFields` and `findReferences` helpers. They return the fields that reference a collection, and the places that use one of its items or any of them, including fields inside blocks
+
 ## 6.32.1
 
 ## 6.32.0

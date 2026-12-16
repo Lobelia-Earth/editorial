@@ -1,5 +1,7 @@
 # @isardsat/editorial-vue-toolkit
 
+## 6.33.0
+
 ## 6.32.1
 
 ## 6.32.0

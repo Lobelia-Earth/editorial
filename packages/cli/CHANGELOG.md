@@ -1,5 +1,11 @@
 # @isardsat/editorial-cli
 
+## 6.33.0
+
+### Patch Changes
+
+- @isardsat/editorial-server@6.33.0
+
 ## 6.32.1
 
 ### Patch Changes
