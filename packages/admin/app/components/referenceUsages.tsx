@@ -67,6 +67,7 @@ function groupUsages(usages: ReferenceUsage[]) {
     collections,
     /** Number of items that use the content */
     count: groups.reduce((total, group) => total + group.items.length, 0),
+    rowCount: (singletons.length > 0 ? 1 : 0) + collections.length,
   };
 }
 
@@ -143,9 +144,12 @@ export function ReferenceUsageList({
 
 /**
  * Tells editors where content is used, as given by useReferenceUsages or
- * useCollectionReferenceUsages, in a list that starts open and can be
- * collapsed. Renders nothing when usages is null.
+ * useCollectionReferenceUsages. Long lists start open and can be collapsed.
+ * Renders nothing when usages is null.
  */
+/** Lists with more rows than this can be collapsed */
+const COLLAPSIBLE_ROWS = 3;
+
 export default function ReferenceUsages({
   usages,
   className,
@@ -156,12 +160,19 @@ export default function ReferenceUsages({
   const [open, setOpen] = useState(true);
   if (!usages) return null;
 
-  const { count } = groupUsages(usages);
+  const { count, rowCount } = groupUsages(usages);
 
   return (
     <section aria-label="Used in" className={cn("text-sm", className)}>
       {count === 0 ? (
         <p className="text-muted-foreground">Not used anywhere yet.</p>
+      ) : rowCount <= COLLAPSIBLE_ROWS ? (
+        <>
+          <p className="text-muted-foreground">
+            Used in {formatPlaces(count)}:
+          </p>
+          <ReferenceUsageList usages={usages} className="mt-1" />
+        </>
       ) : (
         <Collapsible open={open} onOpenChange={setOpen}>
           <CollapsibleTrigger className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">

@@ -1,5 +1,7 @@
 import ItemForm from "@/components/itemForm";
+import ReferenceUsages from "@/components/referenceUsages";
 import SchemaTable from "@/components/schemaTable";
+import type { ReferenceUsage } from "@/hooks/use-reference";
 import CollectionsList from "@/routes/dashboard.$collection";
 import { createStore } from "@/lib/store/createStore";
 import { editorialApi } from "@/lib/store/slices/editorialApi";
@@ -12,7 +14,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps, ReactNode } from "react";
 import { Provider } from "react-redux";
-import { createMemoryRouter, RouterProvider } from "react-router";
+import { createMemoryRouter, MemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubApi } from "../../test/apiMock";
 
@@ -169,10 +171,9 @@ describe("used in", () => {
 
     const usedIn = screen.getByRole("region", { name: "Used in" });
     // Counted once per item, however many of its fields use it
-    const toggle = within(usedIn).getByRole("button", {
-      name: "Used in 4 places",
-    });
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(within(usedIn).getByText("Used in 4 places:")).toBeTruthy();
+    // Short lists can't be collapsed
+    expect(within(usedIn).queryByRole("button")).toBeNull();
 
     // Grouped by collection, with the fields only when there are several
     expect(usageLines(usedIn)).toEqual(expectedLines);
@@ -218,25 +219,53 @@ describe("used in", () => {
   });
 });
 
+describe("used in, when used in many places", () => {
+  const usage = (type: string, id: string) =>
+    ({
+      type,
+      id,
+      typeDisplayName: type,
+      isSingleton: false,
+      fieldKey: "impacts",
+      fieldLabel: "Impacts",
+      path: `/admin/dashboard/${type}/${id}#impacts`,
+    }) as ReferenceUsage;
+
+  it("can be collapsed when it has more than 3 rows", async () => {
+    const usages = ["sector", "page", "post", "team"].map((type) =>
+      usage(type, "a"),
+    );
+    render(
+      <MemoryRouter>
+        <ReferenceUsages usages={usages} />
+      </MemoryRouter>,
+    );
+    const user = userEvent.setup();
+
+    // Starts open
+    const toggle = screen.getByRole("button", { name: "Used in 4 places" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByRole("listitem")).toHaveLength(4);
+
+    await user.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("listitem")).toBeNull();
+  });
+});
+
 describe("used in, on the collection page", () => {
   it("lists the places where any item of the collection is used", async () => {
     stubApi(data.jobOffers.dev);
     const props = {
       params: { collectionId: "jobOffers" },
     } as unknown as ComponentProps<typeof CollectionsList>;
-    const user = await renderAt(
+    await renderAt(
       "/admin/dashboard/jobOffers",
       <CollectionsList {...props} />,
     );
 
     const usedIn = await screen.findByRole("region", { name: "Used in" });
     expect(usageLines(usedIn)).toEqual(expectedLines);
-
-    // It can be collapsed
-    await user.click(
-      within(usedIn).getByRole("button", { name: "Used in 4 places" }),
-    );
-    expect(within(usedIn).queryByRole("listitem")).toBeNull();
 
     // Placed between the title and the table
     const heading = screen.getByRole("heading", { name: "Job offers" });
