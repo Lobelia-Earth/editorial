@@ -1,5 +1,11 @@
 # @isardsat/editorial-admin
 
+## 6.33.2
+
+### Patch Changes
+
+- @isardsat/editorial-common@6.33.2
+
 ## 6.33.1
 
 ### Patch Changes

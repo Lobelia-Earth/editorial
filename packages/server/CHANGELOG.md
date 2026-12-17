@@ -1,5 +1,14 @@
 # @isardsat/editorial-server
 
+## 6.33.2
+
+### Patch Changes
+
+- 536e9db: Resolve relative image URLs in markdown fields, including markdown fields inside blocks. Markdown images (`![alt](path)`) and inline `<img src="path">` tags now get the files origin, the same as uploaded file fields, so images inserted with the rich text editor load on the website. Absolute, root-relative and anchor URLs and normal links are left unchanged, and the stored content keeps its relative paths.
+- 776867f: Require authentication for `GET /environments/diff`. It returned unpublished preview content to anyone; it is only used by the admin, which already sends the editor's token.
+  - @isardsat/editorial-admin@6.33.2
+  - @isardsat/editorial-common@6.33.2
+
 ## 6.33.1
 
 ### Patch Changes
