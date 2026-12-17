@@ -703,6 +703,8 @@ export function createDataRoutes(
         },
       },
       tags: ["Data"],
+      middleware: [firebaseAuth(config.firebase)],
+      security: [{ bearerAuth: [] }],
     }),
     async (c) => {
       // Fetch both preview and production content (not cached to ensure real-time diff)

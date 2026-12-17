@@ -24,9 +24,14 @@ import { createLocks, type Locks } from "../lib/locks.js";
 import { createStorage } from "../lib/storage.js";
 import { createDataRoutes } from "./data.js";
 
-// Write routes require a Firebase token, which is tested in auth.test.ts
+// Protected routes require a Firebase token, which is tested in auth.test.ts.
+// The mock lets requests through and marks the responses of routes that use it.
+const AUTH_HEADER = "x-test-auth";
 vi.mock("../lib/middleware/auth.js", () => ({
-  firebaseAuth: (): MiddlewareHandler => (_, next) => next(),
+  firebaseAuth: (): MiddlewareHandler => async (c, next) => {
+    await next();
+    c.header("x-test-auth", "checked");
+  },
 }));
 
 const PREVIEW_ORIGIN = "http://localhost";
@@ -520,6 +525,19 @@ describe("GET /environments/diff", () => {
   };
 
   const updatedAt = "2026-02-01T00:00:00.000Z";
+
+  it("requires authentication", async () => {
+    editorial = await createEditorialDirectory();
+    const app = createDataRoutes(
+      config,
+      createStorage(editorial.directory),
+      createCache(),
+      createLocks(),
+    );
+    const response = await app.request("/environments/diff");
+
+    expect(response.headers.get(AUTH_HEADER)).toBe("checked");
+  });
 
   it("returns nothing when preview and production match", async () => {
     expect(await getDiff(createContent(), createContent())).toEqual({
