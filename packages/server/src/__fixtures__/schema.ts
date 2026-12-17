@@ -40,6 +40,7 @@ export const schema = EditorialSchemaSchema.parse({
     fields: {
       title: { type: "string", displayName: "Title" },
       cover: { type: "string", displayName: "Cover", isUploadedFile: true },
+      summary: { type: "markdown", displayName: "Summary", optional: true },
       author: {
         type: "select",
         displayName: "Author",
@@ -121,10 +122,11 @@ export function createContent(): EditorialData {
       hello: item("hello", {
         title: "Hello",
         cover: "covers/hello.png",
+        summary: '![Port](ports/banjul.jpg) <img src="ports/dock.jpg" alt="">',
         author: "bob",
         tags: ["news", "missing", "tech"],
         content: [
-          { _block: "text", body: "Intro" },
+          { _block: "text", body: "Intro ![](images/inline.png)" },
           { _block: "image", file: "images/a.png", caption: "A" },
           {
             _block: "image",
