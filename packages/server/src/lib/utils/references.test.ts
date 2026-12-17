@@ -17,8 +17,11 @@ describe("resolveFileUrls", () => {
     const resolved = resolveFileUrls(article.hello, schema, "article", ORIGIN);
 
     expect(resolved.cover).toBe(`${ORIGIN}/covers/hello.png`);
+    expect(resolved.summary).toBe(
+      `![Port](${ORIGIN}/ports/banjul.jpg) <img src="${ORIGIN}/ports/dock.jpg" alt="">`,
+    );
     expect(resolved.content).toEqual([
-      { _block: "text", body: "Intro" },
+      { _block: "text", body: `Intro ![](${ORIGIN}/images/inline.png)` },
       { _block: "image", file: `${ORIGIN}/images/a.png`, caption: "A" },
       {
         _block: "image",
@@ -28,6 +31,94 @@ describe("resolveFileUrls", () => {
       { _block: "quote", author: "ada", tags: ["tech", "missing"] },
       { _block: "video", file: "videos/v.mp4", author: "ada" },
     ]);
+  });
+
+  describe("markdown fields", () => {
+    const resolveSummary = (summary: unknown, origin = ORIGIN) =>
+      resolveFileUrls(
+        { ...createContent().article.hello, summary },
+        schema,
+        "article",
+        origin,
+      ).summary;
+
+    const resolveBody = (body: string) =>
+      (
+        resolveFileUrls(
+          {
+            ...createContent().article.hello,
+            content: [{ _block: "text", body }],
+          },
+          schema,
+          "article",
+          ORIGIN,
+        ).content as Record<string, unknown>[]
+      )[0].body;
+
+    it.each([
+      ["![](a.jpg)", `![](${ORIGIN}/a.jpg)`],
+      ["![Alt text](dir/a.jpg)", `![Alt text](${ORIGIN}/dir/a.jpg)`],
+      ['![a](a.jpg "Title")', `![a](${ORIGIN}/a.jpg "Title")`],
+      ["![a](a.jpg 'Title')", `![a](${ORIGIN}/a.jpg 'Title')`],
+      ["![a](<my dir/a.jpg>)", `![a](<${ORIGIN}/my dir/a.jpg>)`],
+      ["![a](./a.jpg)", `![a](${ORIGIN}/a.jpg)`],
+      ['<img src="a.jpg" alt="">', `<img src="${ORIGIN}/a.jpg" alt="">`],
+      ["<img alt='' src='a.jpg'>", `<img alt='' src='${ORIGIN}/a.jpg'>`],
+      ['<IMG SRC="./a.jpg" />', `<IMG SRC="${ORIGIN}/a.jpg" />`],
+      [
+        "Text ![a](a.jpg) and ![b](b.png)",
+        `Text ![a](${ORIGIN}/a.jpg) and ![b](${ORIGIN}/b.png)`,
+      ],
+      ["[![a](a.jpg)](page.html)", `[![a](${ORIGIN}/a.jpg)](page.html)`],
+    ])("prefixes relative image URLs: %s", (markdown, expected) => {
+      expect(resolveSummary(markdown)).toBe(expected);
+    });
+
+    it.each([
+      "![a](https://cdn.example.com/a.jpg)",
+      "![a](http://cdn.example.com/a.jpg)",
+      "![a](data:image/png;base64,AAAA)",
+      "![a](//cdn.example.com/a.jpg)",
+      "![a](/static/a.jpg)",
+      "![a](#anchor)",
+      '<img src="https://cdn.example.com/a.jpg">',
+      '<img src="/static/a.jpg">',
+      '<img data-src="a.jpg">',
+      "[a link](page.html)",
+      "[a link](./docs/a.pdf)",
+      '<a href="page.html">link</a>',
+      "Plain text",
+    ])("leaves other URLs untouched: %s", (markdown) => {
+      expect(resolveSummary(markdown)).toBe(markdown);
+    });
+
+    it("ignores values that are not strings", () => {
+      expect(resolveSummary(null)).toBeNull();
+    });
+
+    it("resolves markdown fields inside blocks", () => {
+      expect(resolveBody('![a](a.jpg) <img src="b.jpg">')).toBe(
+        `![a](${ORIGIN}/a.jpg) <img src="${ORIGIN}/b.jpg">`,
+      );
+    });
+
+    it("uses the given origin", () => {
+      expect(resolveSummary("![a](a.jpg)", "http://localhost")).toBe(
+        "![a](http://localhost/a.jpg)",
+      );
+    });
+
+    it("is idempotent", () => {
+      const markdown = '![a](a.jpg) <img src="b.jpg"> ![c](<c d.jpg>)';
+      const once = resolveSummary(markdown);
+
+      expect(resolveSummary(once)).toBe(once);
+      // Also for an origin without a scheme
+      const relativeOnce = resolveSummary(markdown, "files.example.com");
+      expect(resolveSummary(relativeOnce, "files.example.com")).toBe(
+        relativeOnce,
+      );
+    });
   });
 
   it("leaves http values and fields that are not uploaded files untouched", () => {

@@ -11,8 +11,61 @@ import { type Storage } from "../storage.js";
 
 type SchemaFields = EditorialSchemaItem["fields"];
 
+// Any URL scheme (http:, https:, data:, mailto:...)
+const ABSOLUTE_URL = /^[a-z][a-z\d+.-]*:/i;
+
 /**
- * Prefixes uploaded file paths with the files origin.
+ * Prefixes a relative file path with the files origin. Absolute,
+ * protocol-relative, root-relative and anchor URLs are left as they are,
+ * so resolving an already resolved URL does not change it.
+ */
+function resolveFileUrl(url: string, origin: string): string {
+  if (
+    url === "" ||
+    ABSOLUTE_URL.test(url) ||
+    url.startsWith("/") ||
+    url.startsWith("#") ||
+    url.startsWith(`${origin}/`)
+  ) {
+    return url;
+  }
+
+  return `${origin}/${url.replace(/^(?:\.\/)+/, "")}`;
+}
+
+// ![alt](url), ![alt](url "title"), ![alt](<url>)
+const MARKDOWN_IMAGE =
+  /(!\[[^\]]*\]\(\s*)(<[^>\n]*>|[^\s)]+)((?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\))/g;
+const HTML_IMAGE = /<img\b[^>]*>/gi;
+const HTML_IMAGE_SRC = /(\ssrc\s*=\s*)(?:"([^"]*)"|'([^']*)')/i;
+
+/**
+ * Prefixes the relative image URLs of a markdown text with the files origin:
+ * markdown images and inline HTML <img> tags. Links are left untouched.
+ */
+function resolveMarkdownFileUrls(markdown: string, origin: string): string {
+  return markdown
+    .replace(MARKDOWN_IMAGE, (_match, start, url: string, end) => {
+      const resolved =
+        url.startsWith("<") && url.endsWith(">")
+          ? `<${resolveFileUrl(url.slice(1, -1), origin)}>`
+          : resolveFileUrl(url, origin);
+      return `${start}${resolved}${end}`;
+    })
+    .replace(HTML_IMAGE, (tag) =>
+      tag.replace(
+        HTML_IMAGE_SRC,
+        (_match, start, doubleQuoted?: string, singleQuoted?: string) =>
+          doubleQuoted !== undefined
+            ? `${start}"${resolveFileUrl(doubleQuoted, origin)}"`
+            : `${start}'${resolveFileUrl(singleQuoted ?? "", origin)}'`,
+      ),
+    );
+}
+
+/**
+ * Prefixes uploaded file paths, and relative image URLs in markdown fields,
+ * with the files origin.
  */
 function resolveFileUrlFields(
   values: Record<string, unknown>,
@@ -37,8 +90,14 @@ function resolveFileUrlFields(
       continue;
     }
 
-    if (!fieldConfig.isUploadedFile) continue;
     if (typeof value !== "string") continue;
+
+    if (fieldConfig.type === "markdown") {
+      resolvedValues[key] = resolveMarkdownFileUrls(value, origin);
+      continue;
+    }
+
+    if (!fieldConfig.isUploadedFile) continue;
     if (value.startsWith("http")) continue;
 
     resolvedValues[key] = `${origin}/${value}`;
@@ -48,8 +107,8 @@ function resolveFileUrlFields(
 }
 
 /**
- * Resolves uploaded file paths to full URLs for an item, including the
- * uploaded files inside "blocks" fields.
+ * Resolves uploaded file paths, and relative image URLs in markdown fields,
+ * to full URLs for an item, including the fields inside "blocks" fields.
  */
 export function resolveFileUrls(
   item: EditorialDataItem,

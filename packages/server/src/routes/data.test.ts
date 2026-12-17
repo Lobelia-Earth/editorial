@@ -60,8 +60,11 @@ const getJson = async (path: string): Promise<any> => {
   return response.json();
 };
 
+const expectedSummary = (origin: string) =>
+  `![Port](${origin}/ports/banjul.jpg) <img src="${origin}/ports/dock.jpg" alt="">`;
+
 const expectedBlocks = (origin: string) => [
-  { _block: "text", body: "Intro" },
+  { _block: "text", body: `Intro ![](${origin}/images/inline.png)` },
   { _block: "image", file: `${origin}/images/a.png`, caption: "A" },
   { _block: "image", file: "https://cdn.example.com/b.png", caption: "B" },
   { _block: "quote", author: "ada", tags: ["tech", "missing"] },
@@ -73,6 +76,7 @@ describe("GET /data/:itemType", () => {
     const { hello } = await getJson("/data/article");
 
     expect(hello.cover).toBe(`${FILES_URL}/covers/hello.png`);
+    expect(hello.summary).toBe(expectedSummary(FILES_URL));
     expect(hello.author).toBe("bob");
     expect(hello.content).toEqual(expectedBlocks(FILES_URL));
   });
@@ -80,6 +84,7 @@ describe("GET /data/:itemType", () => {
   it("uses the request origin for preview data", async () => {
     const { hello } = await getJson("/data/article?preview=true");
 
+    expect(hello.summary).toBe(expectedSummary(PREVIEW_ORIGIN));
     expect(hello.content).toEqual(expectedBlocks(PREVIEW_ORIGIN));
   });
 
@@ -92,6 +97,8 @@ describe("GET /data/:itemType", () => {
       "news",
       "tech",
     ]);
+    expect(hello.summary).toBe(expectedSummary(FILES_URL));
+    expect(hello.content[0]).toEqual(expectedBlocks(FILES_URL)[0]);
     expect(hello.content[1].file).toBe(`${FILES_URL}/images/a.png`);
     expect(hello.content[3].author).toMatchObject({
       id: "ada",
@@ -113,6 +120,7 @@ describe("GET /data/:itemType/:id", () => {
     const hello = await getJson("/data/article/hello");
 
     expect(hello.cover).toBe(`${FILES_URL}/covers/hello.png`);
+    expect(hello.summary).toBe(expectedSummary(FILES_URL));
     expect(hello.author).toBe("bob");
     expect(hello.content).toEqual(expectedBlocks(FILES_URL));
   });
@@ -127,6 +135,25 @@ describe("GET /data/:itemType/:id", () => {
       avatar: `${FILES_URL}/authors/ada.png`,
     });
     expect(hello.content[3].tags).toMatchObject([{ id: "tech" }]);
+  });
+
+  it("uses the request origin for markdown images in preview data", async () => {
+    const hello = await getJson(
+      "/data/article/hello?preview=true&resolve=true",
+    );
+
+    expect(hello.summary).toBe(expectedSummary(PREVIEW_ORIGIN));
+    expect(hello.content[0]).toEqual(expectedBlocks(PREVIEW_ORIGIN)[0]);
+  });
+
+  it("keeps relative markdown image paths in the stored content", async () => {
+    await getJson("/data/article/hello?resolve=true");
+
+    const { article } = await editorial.readData();
+    expect(article.hello.summary).toBe(createContent().article.hello.summary);
+    expect((article.hello.content as unknown[])[0]).toEqual(
+      (createContent().article.hello.content as unknown[])[0],
+    );
   });
 
   it("returns the same item on repeated requests", async () => {
